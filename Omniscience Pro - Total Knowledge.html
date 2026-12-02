@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omniscience Pro - Total Knowledge</title>
+    <style>
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --accent: #ff00c1;
+            --violet: #9400d3;
+            --purple: #8e2de2;
+            --dark: #0a0b10;
+            --card: #161b22;
+        }
+        body {
+            margin: 0;
+            background-color: var(--dark);
+            color: white;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .creator-label {
+            position: fixed;
+            top: 15px;
+            right: 20px;
+            font-size: 0.85rem;
+            color: var(--primary);
+            font-weight: bold;
+            z-index: 1000;
+        }
+        header {
+            width: 100%;
+            padding: 40px 20px;
+            text-align: center;
+            box-sizing: border-box;
+            background: linear-gradient(180deg, rgba(79,172,254,0.1) 0%, rgba(10,11,16,1) 100%);
+        }
+        h1 {
+            font-size: 3.5rem;
+            margin: 0;
+            background: linear-gradient(to right, #4facfe, #8e2de2, #9400d3, #4b0082);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 15px rgba(142, 45, 226, 0.4));
+        }
+        .search-box { position: relative; max-width: 700px; margin: 20px auto; width: 90%; }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 18px 30px;
+            border-radius: 40px;
+            border: 2px solid #30363d;
+            background: #0d1117;
+            color: white;
+            font-size: 1.2rem;
+            outline: none;
+            transition: 0.4s;
+        }
+        input:focus { border-color: var(--purple); box-shadow: 0 0 20px rgba(142, 45, 226, 0.4); }
+        #history-panel {
+            position: fixed;
+            left: 20px;
+            top: 100px;
+            width: 220px;
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid #30363d;
+            border-radius: 15px;
+            padding: 15px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .history-item { font-size: 0.85rem; padding: 8px; color: #8b949e; cursor: pointer; border-radius: 5px; transition: 0.2s; }
+        .history-item:hover { background: #30363d; color: var(--primary); }
+        #content { max-width: 850px; width: 90%; margin-top: 20px; margin-bottom: 50px; }
+        .info-card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 35px;
+            border: 1px solid #30363d;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: fadeIn 0.6s ease;
+        }
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            background: linear-gradient(to right, var(--purple), var(--violet));
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .math-result { font-size: 3.5rem; color: var(--primary); text-align: center; margin: 20px 0; word-break: break-all; }
+        .wiki-image { width: 100%; max-height: 450px; object-fit: cover; border-radius: 15px; margin-bottom: 25px; border: 1px solid #30363d; }
+        .title { font-size: 2.2rem; color: var(--secondary); margin-bottom: 15px; }
+        .extract { line-height: 1.8; font-size: 1.15rem; color: #d1d5db; }
+        .loader { display: none; width: 50px; height: 50px; border: 5px solid #161b22; border-top: 5px solid var(--purple); border-radius: 50%; animation: spin 1s linear infinite; margin: 30px auto; }
+        a.link { color: var(--primary); text-decoration: none; font-weight: bold; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } }
+        @media (max-width: 1150px) { #history-panel { display: none; } }
+        @media (max-width: 600px) { h1 { font-size: 2.4rem; } .creator-label { position: static; padding-top: 10px; } }
+    </style>
+</head>
+<body>
+
+    
+
+    <aside id="history-panel">
+        <h4 style="color: var(--secondary); font-size: 0.8rem; letter-spacing: 1px;">KNOWLEDGE LOG</h4>
+        <div id="history-list"></div>
+    </aside>
+
+    <header>
+        <h1>Omniscience Pro</h1>
+        <p style="color: #8b949e;">Universal Research Engine: Math, Science, Grammar, and Languages.</p>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search anything (e.g., what is a galaxy, 2^8, define biology)...">
+        </div>
+    </header>
+
+    <div class="loader" id="loader"></div>
+
+    <main id="content">
+        <div style="text-align: center; color: #8b949e; margin-top: 50px;">
+            <p>Welcome, Researcher. The sum of human knowledge is at your fingertips.</p>
+        </div>
+    </main>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const content = document.getElementById('content');
+        const loader = document.getElementById('loader');
+        const historyList = document.getElementById('history-list');
+
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        let history = [];
+        try { history = JSON.parse(localStorage.getItem('omni_v2_history')) || []; } catch (e) { history = []; }
+        renderHistory();
+
+        searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleInput(searchInput.value); });
+
+        function handleInput(val) {
+            if (!val) return;
+            val = val.trim();
+            if (!val) return;
+            addToHistory(val);
+
+
+            // 1. Natural Language Processor (Fixes "What is", "Who is", etc.)
+            let cleanQuery = val.toLowerCase()
+                .replace(/^(what is|what are|who is|who was|tell me about|define|search for|how is|where is|explain)\s+/i, "")
+                .replace(/\?$/, "");
+
+            // 2. Math Check
+            const mathClean = val.replace(/sqrt/gi, 'Math.sqrt').replace(/\^/g, '**').replace(/\bpi\b/gi, 'Math.PI');
+            const stripped = mathClean.replace(/Math\.sqrt|Math\.PI/g, '1');
+            const mathRegex = /^[0-9+\-*/().\s]+$/;
+
+            if (mathRegex.test(stripped) && /[+\-*/^]|sqrt/i.test(val)) {
+                solveMath(val, mathClean);
+            } else {
+                fetchKnowledge(cleanQuery);
+            }
+        }
+
+        function solveMath(original, cleaned) {
+            try {
+                const result = new Function(`return ${cleaned}`)();
+                if (typeof result !== 'number') throw new Error('not a number');
+                content.innerHTML = `
+                    <div class="info-card">
+                        <span class="tag">MATHEMATICS</span>
+                        <p style="color: #8b949e; text-align: center;">Expression: ${esc(original)}</p>
+                        <h2 class="math-result">${esc(result)}</h2>
+                    </div>`;
+            } catch (e) { fetchKnowledge(original); }
+        }
+
+        async function fetchKnowledge(query) {
+            loader.style.display = 'block';
+            content.innerHTML = '';
+
+            const isHindi = /[ऀ-ॿ]/.test(query);
+            const langPrefix = isHindi ? 'hi' : 'en';
+
+            try {
+                const searchUrl = `https://${langPrefix}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`;
+                const searchRes = await fetch(searchUrl);
+                const searchData = await searchRes.json();
+
+                if (!searchData.query.search || searchData.query.search.length === 0) {
+                    content.innerHTML = `<div class="info-card">No intelligence found for "${esc(query)}". Try a broader term.</div>`;
+                    return;
+                }
+
+                const bestTitle = searchData.query.search[0].title;
+
+                const finalUrl = `https://${langPrefix}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts|pageimages&exintro&explaintext&titles=${encodeURIComponent(bestTitle)}&pithumbsize=1000`;
+                const response = await fetch(finalUrl);
+                const data = await response.json();
+                const pages = data.query.pages;
+                const page = pages[Object.keys(pages)[0]];
+
+                displayResult(page, langPrefix);
+            } catch (error) {
+                const wp = `https://${langPrefix}.wikipedia.org/w/index.php?search=${encodeURIComponent(query)}`;
+                content.innerHTML = `<div class="info-card">Signal lost. Could not reach the knowledge source from here.<br><br>
+                    <a class="link" href="${wp}" target="_blank" rel="noopener">Search "${esc(query)}" on Wikipedia →</a></div>`;
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function displayResult(page, lang) {
+            const imageUrl = page.thumbnail ? page.thumbnail.source : '';
+            const imgHtml = imageUrl ? `<img src="${esc(imageUrl)}" class="wiki-image" alt="" onerror="this.remove()">` : '';
+            const category = lang === 'hi' ? 'HINDI KNOWLEDGE' : 'GENERAL KNOWLEDGE';
+
+            content.innerHTML = `
+                <div class="info-card">
+                    <span class="tag">${category}</span>
+                    ${imgHtml}
+                    <h2 class="title">${esc(page.title)}</h2>
+                    <p class="extract">${esc(page.extract || 'Information packet is empty.')}</p>
+                    <hr style="border:0; border-top:1px solid #30363d; margin:25px 0;">
+                    <a class="link" href="https://${lang}.wikipedia.org/wiki/${encodeURIComponent(page.title)}" target="_blank" rel="noopener">Explore Deep Source →</a>
+                </div>`;
+        }
+
+        function addToHistory(term) {
+            history = [term, ...history.filter(t => t !== term)].slice(0, 12);
+            try { localStorage.setItem('omni_v2_history', JSON.stringify(history)); } catch (e) {}
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            history.forEach(t => {
+                const d = document.createElement('div');
+                d.className = 'history-item';
+                d.textContent = t;
+                d.addEventListener('click', () => { searchInput.value = t; handleInput(t); });
+                historyList.appendChild(d);
+            });
+        }
+    </script>
+</body>
+</html>
